@@ -4,6 +4,7 @@ const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
 const ExcelJS = require("exceljs");
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
 
@@ -55,10 +56,60 @@ function withStoreLock(task) {
 
 const asyncHandler = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
-function getClientIp(req) {
-  // Express req.ip respects TRUST_PROXY only when explicitly enabled above.
-  const ip = String(req.ip || req.socket.remoteAddress || "unknown").replace(/^::ffff:/, "");
+function normalizeIp(raw) {
+  const ip = String(raw || "").trim().replace(/^::ffff:/, "");
+  if (!ip) return "unknown";
   return ip === "::1" ? "127.0.0.1" : ip;
+}
+
+function isPrivateIpv4(ip) {
+  if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return false;
+  const parts = ip.split(".").map(Number);
+  if (parts.some(n => Number.isNaN(n) || n < 0 || n > 255)) return false;
+  const [a, b] = parts;
+  return (
+    a === 10 ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 169 && b === 254)
+  );
+}
+
+function getHostSystemIp() {
+  const interfaces = os.networkInterfaces();
+  for (const entries of Object.values(interfaces)) {
+    for (const entry of entries || []) {
+      if (entry.family === "IPv4" && !entry.internal && isPrivateIpv4(entry.address)) {
+        return entry.address;
+      }
+    }
+  }
+  for (const entries of Object.values(interfaces)) {
+    for (const entry of entries || []) {
+      if (entry.family === "IPv4" && !entry.internal) {
+        return entry.address;
+      }
+    }
+  }
+  return "127.0.0.1";
+}
+
+function resolveIps(req) {
+  // Express req.ip respects TRUST_PROXY only when explicitly enabled above.
+  const networkIp = normalizeIp(req.ip || req.socket.remoteAddress || "unknown");
+  const reportedSystemIp = normalizeIp(req.body?.systemIp);
+
+  if (networkIp === "127.0.0.1") {
+    const systemIp = isPrivateIpv4(reportedSystemIp) ? reportedSystemIp : getHostSystemIp();
+    return { systemIp, networkIp };
+  }
+  if (isPrivateIpv4(networkIp)) {
+    return { systemIp: networkIp, networkIp };
+  }
+  if (isPrivateIpv4(reportedSystemIp)) {
+    return { systemIp: reportedSystemIp, networkIp };
+  }
+  return { systemIp: networkIp, networkIp };
 }
 function basicAuth(req, res, next) {
   const header = req.headers.authorization || "";
@@ -101,30 +152,40 @@ async function buildWorkbook(store) {
   access.columns = [
     { header: "Event ID", key: "id", width: 24 },
     { header: "Event", key: "event", width: 16 },
-    { header: "IP Address", key: "ip", width: 24 },
+    { header: "System IP", key: "systemIp", width: 24 },
+    { header: "Network IP", key: "networkIp", width: 24 },
     { header: "Date & Time (UTC)", key: "timestamp", width: 26 },
     { header: "User Agent", key: "userAgent", width: 70 },
     { header: "Nominee", key: "nominee", width: 28 }
   ];
-  store.access.forEach(row => access.addRow(row));
+  store.access.forEach(row => access.addRow({
+    ...row,
+    systemIp: row.systemIp || row.ip || "",
+    networkIp: row.networkIp || row.ip || ""
+  }));
   access.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
   access.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF5145D9" } };
   access.views = [{ state: "frozen", ySplit: 1 }];
-  access.autoFilter = "A1:F1";
+  access.autoFilter = "A1:G1";
 
   const votes = wb.addWorksheet("Votes");
   votes.columns = [
     { header: "Vote ID", key: "id", width: 24 },
     { header: "Nominee", key: "nominee", width: 28 },
-    { header: "IP Address", key: "ip", width: 24 },
+    { header: "System IP", key: "systemIp", width: 24 },
+    { header: "Network IP", key: "networkIp", width: 24 },
     { header: "Date & Time (UTC)", key: "timestamp", width: 26 },
     { header: "User Agent", key: "userAgent", width: 70 }
   ];
-  store.votes.forEach(row => votes.addRow(row));
+  store.votes.forEach(row => votes.addRow({
+    ...row,
+    systemIp: row.systemIp || row.ip || "",
+    networkIp: row.networkIp || row.ip || ""
+  }));
   votes.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
   votes.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF5145D9" } };
   votes.views = [{ state: "frozen", ySplit: 1 }];
-  votes.autoFilter = "A1:E1";
+  votes.autoFilter = "A1:F1";
 
   return wb;
 }
@@ -144,6 +205,7 @@ async function exportWorkbook(store = readStore()) {
 const openLimiter = rateLimit({
   windowMs: 60 * 1000,
   limit: 60,
+  keyGenerator: req => resolveIps(req).systemIp,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many requests. Please try again shortly." }
@@ -151,18 +213,20 @@ const openLimiter = rateLimit({
 const voteLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 10,
+  keyGenerator: req => resolveIps(req).systemIp,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: "Too many vote attempts from this connection. Please try again later." }
+  message: { error: "Too many vote attempts from this system. Please try again later." }
 });
 
 app.get("/api/nominees", (_req, res) => res.json(NOMINEES));
 
 app.post("/api/open", openLimiter, asyncHandler(async (req, res) => {
+  const { systemIp, networkIp } = resolveIps(req);
   await withStoreLock(async () => {
     const store = readStore();
     const entry = {
-      id: crypto.randomUUID(), event: "OPEN", ip: getClientIp(req),
+      id: crypto.randomUUID(), event: "OPEN", ip: systemIp, systemIp, networkIp,
       timestamp: new Date().toISOString(),
       userAgent: String(req.get("user-agent") || "").slice(0, 500),
       nominee: ""
@@ -182,18 +246,18 @@ app.post("/api/vote", voteLimiter, asyncHandler(async (req, res) => {
   const nominee = NOMINEES.find(n => n.id === req.body?.nomineeId);
   if (!nominee) return res.status(400).json({ error: "Select one of the listed nominees." });
 
-  const ip = getClientIp(req);
+  const { systemIp, networkIp } = resolveIps(req);
   const duplicate = await withStoreLock(async () => {
     const store = readStore();
-    if (store.votes.some(v => v.ip === ip)) {
+    if (store.votes.some(v => (v.systemIp || v.ip) === systemIp)) {
       return true;
     }
     const timestamp = new Date().toISOString();
     const userAgent = String(req.get("user-agent") || "").slice(0, 500);
-    const vote = { id: crypto.randomUUID(), nominee: nominee.name, ip, timestamp, userAgent };
+    const vote = { id: crypto.randomUUID(), nominee: nominee.name, ip: systemIp, systemIp, networkIp, timestamp, userAgent };
     store.votes.push(vote);
     store.access.push({
-      id: crypto.randomUUID(), event: "VOTE", ip, timestamp, userAgent,
+      id: crypto.randomUUID(), event: "VOTE", ip: systemIp, systemIp, networkIp, timestamp, userAgent,
       nominee: nominee.name
     });
     writeStore(store);
@@ -206,7 +270,7 @@ app.post("/api/vote", voteLimiter, asyncHandler(async (req, res) => {
   });
 
   if (duplicate) {
-    return res.status(409).json({ error: "A vote has already been recorded from this IP address." });
+    return res.status(409).json({ error: "A vote has already been recorded from this system IP address." });
   }
   res.json({ ok: true, message: "Your vote has been recorded." });
 }));

@@ -6,8 +6,8 @@ body{margin:0;padding:28px;background:#090909;color:#eee;font:14px Arial}main{ma
 <div class="top"><div><h1>People's Choice Manager Award — Audit</h1><small>Taraj Global · Admin-only view</small></div><div class="actions"><a class="btn" href="/admin/export">Download Excel audit</a><button id="resetBtn" class="btn btn-danger" type="button">Clear / Reset data</button></div></div>
 <div id="status" class="status" role="status" aria-live="polite"></div>
 <div id="counts" class="counts"></div>
-<section><h2>Recent access and voting events</h2><div class="scroll"><table><thead><tr><th>Time (UTC)</th><th>Event</th><th>IP address</th><th>Nominee</th><th>User agent</th></tr></thead><tbody id="access"></tbody></table></div></section>
-<section><h2>Votes</h2><div class="scroll"><table><thead><tr><th>Time (UTC)</th><th>Nominee</th><th>IP address</th></tr></thead><tbody id="votes"></tbody></table></div></section>
+<section><h2>Recent access and voting events</h2><div class="scroll"><table><thead><tr><th>Time (UTC)</th><th>Event</th><th>System IP</th><th>Network IP</th><th>Nominee</th><th>User agent</th></tr></thead><tbody id="access"></tbody></table></div></section>
+<section><h2>Votes</h2><div class="scroll"><table><thead><tr><th>Time (UTC)</th><th>Nominee</th><th>System IP</th><th>Network IP</th></tr></thead><tbody id="votes"></tbody></table></div></section>
 <script>
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const statusEl=document.getElementById("status"),resetBtn=document.getElementById("resetBtn");
@@ -16,8 +16,8 @@ function loadData(){
   const totalAccess=d.totalAccess??d.access.length;
   const accessNote=totalAccess>d.access.length?`<small>showing latest ${d.access.length}</small>`:"";
   document.getElementById("counts").innerHTML=d.counts.map(x=>`<div class="tile">${esc(x.name)}<strong>${x.count}</strong><small>votes</small></div>`).join("")+`<div class="tile">Total access events<strong>${totalAccess}</strong>${accessNote}</div>`;
-  document.getElementById("access").innerHTML=d.access.map(x=>`<tr><td>${esc(x.timestamp)}</td><td>${esc(x.event)}</td><td>${esc(x.ip)}</td><td>${esc(x.nominee)}</td><td>${esc(x.userAgent)}</td></tr>`).join("");
-  document.getElementById("votes").innerHTML=d.votes.map(x=>`<tr><td>${esc(x.timestamp)}</td><td>${esc(x.nominee)}</td><td>${esc(x.ip)}</td></tr>`).join("");
+  document.getElementById("access").innerHTML=d.access.map(x=>`<tr><td>${esc(x.timestamp)}</td><td>${esc(x.event)}</td><td>${esc(x.systemIp||x.ip)}</td><td>${esc(x.networkIp||x.ip)}</td><td>${esc(x.nominee)}</td><td>${esc(x.userAgent)}</td></tr>`).join("");
+  document.getElementById("votes").innerHTML=d.votes.map(x=>`<tr><td>${esc(x.timestamp)}</td><td>${esc(x.nominee)}</td><td>${esc(x.systemIp||x.ip)}</td><td>${esc(x.networkIp||x.ip)}</td></tr>`).join("");
  }).catch(e=>{statusEl.textContent=e.message;statusEl.className="status err";});
 }
 resetBtn.addEventListener("click",async()=>{
