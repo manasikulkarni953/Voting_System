@@ -3,6 +3,12 @@ const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
 
+function hashVoterToken(tokenId) {
+  const normalized = String(tokenId || "").trim().toLowerCase();
+  const secret = process.env.VOTER_TOKEN_SECRET || process.env.VOTE_CODE_SECRET || "taraj-global-voter-token-v1";
+  return crypto.createHmac("sha256", secret).update(normalized).digest("hex");
+}
+
 function getRedisConfig() {
   const url = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "").trim().replace(/\/+$/, "");
   const token = (process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "").trim();
@@ -14,7 +20,12 @@ function getRedisConfig() {
 function createRedisStore(config) {
   const accessKey = `${config.prefix}:access`;
   const votesKey = `${config.prefix}:votes`;
-  const votedIpsKey = `${config.prefix}:voted_ips`;
+  const usedTokensKey = `${config.prefix}:tokens:used`;
+  const legacyKeys = [
+    `${config.prefix}:voted_ips`,
+    `${config.prefix}:codes:unused`,
+    `${config.prefix}:codes:used`
+  ];
 
   async function command(args) {
     const res = await fetch(config.url, {
@@ -83,19 +94,47 @@ function createRedisStore(config) {
         votes: parseJsonList(votesRaw)
       };
     },
+    async hasTokenVoted(tokenIds) {
+      const hashes = [...new Set(tokenIds.filter(Boolean).map(hashVoterToken))];
+      if (!hashes.length) return false;
+      const results = await pipeline(hashes.map(h => ["SISMEMBER", usedTokensKey, h]));
+      return results.some(r => Number(r) === 1);
+    },
     async recordOpen(entry) {
       await command(["RPUSH", accessKey, JSON.stringify(entry)]);
       return null;
     },
-    async recordVote({ vote, accessEntry }) {
-      await pipeline([
-        ["RPUSH", votesKey, JSON.stringify(vote)],
-        ["RPUSH", accessKey, JSON.stringify(accessEntry)]
-      ]);
-      return { store: null };
+    async recordVote({ tokenIds, vote, accessEntry }) {
+      const hashes = [...new Set(tokenIds.filter(Boolean).map(hashVoterToken))];
+      if (!hashes.length) {
+        return { status: "missing_token", store: null };
+      }
+
+      const newlyAdded = [];
+      for (const h of hashes) {
+        const added = await command(["SADD", usedTokensKey, h]);
+        if (Number(added) === 0) {
+          if (newlyAdded.length) {
+            await command(["SREM", usedTokensKey, ...newlyAdded]).catch(() => {});
+          }
+          return { status: "already_voted", store: null };
+        }
+        newlyAdded.push(h);
+      }
+
+      try {
+        await pipeline([
+          ["RPUSH", votesKey, JSON.stringify(vote)],
+          ["RPUSH", accessKey, JSON.stringify(accessEntry)]
+        ]);
+      } catch (err) {
+        await command(["SREM", usedTokensKey, ...newlyAdded]).catch(() => {});
+        throw err;
+      }
+      return { status: "ok", store: null };
     },
     async reset() {
-      await command(["DEL", accessKey, votesKey, votedIpsKey]);
+      await command(["DEL", accessKey, votesKey, usedTokensKey, ...legacyKeys]);
       return { access: [], votes: [] };
     }
   };
@@ -111,6 +150,36 @@ function isDirWritable(dir) {
   } catch {
     try { fs.unlinkSync(probe); } catch {}
     return false;
+  }
+}
+
+function ensureJsonFile(targetFile, fallbackSeedFile, defaultContent) {
+  if (fs.existsSync(targetFile)) return;
+  let initial = JSON.stringify(defaultContent, null, 2);
+  if (fallbackSeedFile && fs.existsSync(fallbackSeedFile)) {
+    try {
+      initial = fs.readFileSync(fallbackSeedFile, "utf8");
+    } catch {}
+  }
+  fs.writeFileSync(targetFile, initial);
+}
+
+function readJsonSafe(filePath, fallback) {
+  try {
+    return JSON.parse(fs.readFileSync(filePath, "utf8"));
+  } catch {
+    return fallback;
+  }
+}
+
+function atomicWriteJson(filePath, value) {
+  const tmp = `${filePath}.${process.pid}.${crypto.randomUUID()}.tmp`;
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(value, null, 2));
+    fs.renameSync(tmp, filePath);
+  } catch (err) {
+    try { fs.unlinkSync(tmp); } catch {}
+    throw err;
   }
 }
 
@@ -133,38 +202,36 @@ function createFileStore(rootDir) {
   }
 
   const dbFile = path.join(dataDir, "records.json");
+  const eligibilityFile = path.join(dataDir, "eligibility.json");
   const xlsxFile = path.join(dataDir, "voting-audit.xlsx");
 
-  if (!fs.existsSync(dbFile)) {
-    const bundledSeed = path.join(rootDir, "data", "records.json");
-    let initial = JSON.stringify({ access: [], votes: [] }, null, 2);
-    if (usingTmpFallback && fs.existsSync(bundledSeed)) {
-      try {
-        initial = fs.readFileSync(bundledSeed, "utf8");
-      } catch {}
-    }
-    fs.writeFileSync(dbFile, initial);
+  ensureJsonFile(
+    dbFile,
+    usingTmpFallback ? path.join(rootDir, "data", "records.json") : null,
+    { access: [], votes: [] }
+  );
+  ensureJsonFile(
+    eligibilityFile,
+    usingTmpFallback ? path.join(rootDir, "data", "eligibility.json") : null,
+    { usedTokens: [] }
+  );
+
+  function readRecordsSync() {
+    const parsed = readJsonSafe(dbFile, {});
+    return {
+      access: Array.isArray(parsed?.access) ? parsed.access : [],
+      votes: Array.isArray(parsed?.votes) ? parsed.votes : []
+    };
   }
 
-  function readSync() {
-    try {
-      const parsed = JSON.parse(fs.readFileSync(dbFile, "utf8"));
-      return {
-        access: Array.isArray(parsed?.access) ? parsed.access : [],
-        votes: Array.isArray(parsed?.votes) ? parsed.votes : []
-      };
-    } catch {
-      return { access: [], votes: [] };
-    }
+  function readEligibilitySync() {
+    const parsed = readJsonSafe(eligibilityFile, {});
+    return {
+      usedTokens: Array.isArray(parsed?.usedTokens) ? parsed.usedTokens : []
+    };
   }
 
-  function writeSync(store) {
-    const tmp = `${dbFile}.${process.pid}.${crypto.randomUUID()}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(store, null, 2));
-    fs.renameSync(tmp, dbFile);
-  }
-
-  // Serialize mutations to prevent lost writes and .tmp file collisions.
+  // Serialize mutations to prevent race conditions and .tmp file collisions.
   let queue = Promise.resolve();
   function withLock(task) {
     const next = queue.then(task, task);
@@ -177,29 +244,56 @@ function createFileStore(rootDir) {
     xlsxPath: xlsxFile,
     withLock,
     async read() {
-      return readSync();
+      return readRecordsSync();
+    },
+    async hasTokenVoted(tokenIds) {
+      const hashes = new Set(tokenIds.filter(Boolean).map(hashVoterToken));
+      if (!hashes.size) return false;
+      const eligibility = readEligibilitySync();
+      return eligibility.usedTokens.some(h => hashes.has(h));
     },
     async recordOpen(entry) {
       return withLock(async () => {
-        const store = readSync();
+        const store = readRecordsSync();
         store.access.push(entry);
-        writeSync(store);
+        atomicWriteJson(dbFile, store);
         return store;
       });
     },
-    async recordVote({ vote, accessEntry }) {
+    async recordVote({ tokenIds, vote, accessEntry }) {
       return withLock(async () => {
-        const store = readSync();
-        store.votes.push(vote);
-        store.access.push(accessEntry);
-        writeSync(store);
-        return { store };
+        const hashes = [...new Set(tokenIds.filter(Boolean).map(hashVoterToken))];
+        if (!hashes.length) {
+          return { status: "missing_token", store: null };
+        }
+
+        const eligibility = readEligibilitySync();
+        const usedSet = new Set(eligibility.usedTokens);
+        if (hashes.some(h => usedSet.has(h))) {
+          return { status: "already_voted", store: null };
+        }
+
+        const prevUsed = eligibility.usedTokens.slice();
+        eligibility.usedTokens.push(...hashes);
+        atomicWriteJson(eligibilityFile, eligibility);
+
+        try {
+          const store = readRecordsSync();
+          store.votes.push(vote);
+          store.access.push(accessEntry);
+          atomicWriteJson(dbFile, store);
+          return { status: "ok", store };
+        } catch (err) {
+          atomicWriteJson(eligibilityFile, { usedTokens: prevUsed });
+          throw err;
+        }
       });
     },
     async reset() {
       return withLock(async () => {
         const emptyStore = { access: [], votes: [] };
-        writeSync(emptyStore);
+        atomicWriteJson(dbFile, emptyStore);
+        atomicWriteJson(eligibilityFile, { usedTokens: [] });
         return emptyStore;
       });
     }

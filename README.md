@@ -5,10 +5,11 @@ A small Node.js voting application matching the supplied dark/purple voting-page
 ## Included
 
 - Two nominees: Prathamesh Kamble and Maroof Shaikh.
-- Records page-open events and successful votes with server-observed IP address, UTC timestamp and browser user-agent (for audit logging only; voting is not blocked by IP address).
+- Anonymous duplicate-vote prevention using an automatic server-signed `HttpOnly` voter token cookie (with `localStorage` backup), hashed separately in `data/eligibility.json` without linking to ballots.
+- Records anonymous page-open and vote events without storing employee identities, IP addresses, or browser user-agents alongside ballots.
 - Admin-only audit page at `/admin`.
 - Excel workbook automatically refreshed at `data/voting-audit.xlsx` after each logged open or vote (or streamed on demand in Redis mode). It contains `Summary`, `Access Log` and `Votes` sheets.
-- Server-side input validation.
+- Server-side input validation and atomic concurrency-safe writes.
 
 ## Run locally
 
@@ -40,15 +41,17 @@ Open `http://localhost:3000`. Admin: `http://localhost:3000/admin` (browser prom
 
 In local file-storage mode, the app writes the Excel workbook to `data/voting-audit.xlsx` on the server; in Redis/serverless mode, `/admin/export` generates and streams the workbook directly in memory. Download the workbook from the authenticated admin page.
 
-## IP-address audit notes
+## Anonymity & browser-token notes
 
-- The recorded address is the address the server observes. VPNs, corporate gateways, mobile carrier NAT and shared Wi-Fi can cause multiple people to appear under one IP.
-- IP addresses are logged for audit and duplicate-pattern review only; the app does not block or rate-limit votes by IP address.
-- Correct proxy configuration is essential. Incorrect `trust proxy` settings can cause spoofed or misleading IP values.
-- The app records IP addresses and browser user-agent data, which may be personal data. The voter page displays a notice. Provide an appropriate internal privacy notice, restrict access, define a retention period, and delete records when no longer needed in accordance with your organisation's applicable policies and law.
+- When a visitor opens the voting page, the server automatically assigns a signed `HttpOnly` voter token cookie (`tg_voter`, plus a `localStorage` backup) so the user does not need to log in or enter any code.
+- Refreshing the page preserves the same signed token and prevents duplicate votes from that browser (`409` on repeat submissions).
+- Eligibility records (`data/eligibility.json` or `${REDIS_KEY_PREFIX}:tokens:used` in Redis) store only HMAC-SHA256 hashes of voted tokens, completely separate from anonymous ballots (`{ id, nomineeId, nominee, timestamp }`).
+- Set `VOTER_TOKEN_SECRET` in `.env` (and keep it fixed for the duration of a voting event) so tokens remain valid across restarts/instances.
+- Limitation: Because no login or per-employee code is required, opening Incognito/Private mode, clearing browser cookies and site data, or using a different browser/device creates a fresh browser session.
 
 ## Data files
 
-- `data/records.json` — operational records.
-- `data/voting-audit.xlsx` — Excel audit export.
+- `data/eligibility.json` — hashed voted browser tokens (no nominee data).
+- `data/records.json` — anonymous operational vote and access records (no token/employee/IP data).
+- `data/voting-audit.xlsx` — anonymous Excel audit export.
 - `data/` is intentionally excluded from the public static directory.

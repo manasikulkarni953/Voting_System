@@ -3,11 +3,11 @@
 <style>
 body{margin:0;padding:28px;background:#090909;color:#eee;font:14px Arial}main{max-width:1100px;margin:auto}h1{font-size:22px}a{color:#aaa}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.btn{background:#5145dc;color:#fff;padding:10px 14px;border-radius:8px;text-decoration:none;border:0;font:inherit;cursor:pointer}.btn-danger{background:#a62b3a}.btn:disabled{opacity:.6;cursor:not-allowed}.status{margin:12px 0 0;font-size:13px}.status.ok{color:#8ce0a0}.status.err{color:#ff8c8c}.counts{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0}.tile{background:#171717;border:1px solid #303030;border-radius:10px;padding:16px;min-width:190px}.tile strong{display:block;font-size:24px;margin-top:8px}section{margin:26px 0}table{border-collapse:collapse;width:100%;background:#111;font-size:12px}th,td{text-align:left;padding:10px;border-bottom:1px solid #292929;overflow-wrap:anywhere}th{background:#29234f} .scroll{overflow:auto}small{color:#aaa}
 </style></head><body><main>
-<div class="top"><div><h1>People's Choice Manager Award — Audit</h1><small>Taraj Global · Admin-only view</small></div><div class="actions"><a class="btn" href="/admin/export">Download Excel audit</a><button id="resetBtn" class="btn btn-danger" type="button">Clear / Reset data</button></div></div>
+<div class="top"><div><h1>People's Choice Manager Award — Audit</h1><small>Taraj Global · Anonymous admin view</small></div><div class="actions"><a class="btn" href="/admin/export">Download Excel audit</a><button id="resetBtn" class="btn btn-danger" type="button">Clear / Reset data</button></div></div>
 <div id="status" class="status" role="status" aria-live="polite"></div>
 <div id="counts" class="counts"></div>
-<section><h2>Recent access and voting events</h2><div class="scroll"><table><thead><tr><th>Time (UTC)</th><th>Event</th><th>System IP</th><th>Network IP</th><th>Nominee</th><th>User agent</th></tr></thead><tbody id="access"></tbody></table></div></section>
-<section><h2>Votes</h2><div class="scroll"><table><thead><tr><th>Time (UTC)</th><th>Nominee</th><th>System IP</th><th>Network IP</th></tr></thead><tbody id="votes"></tbody></table></div></section>
+<section><h2>Recent anonymous events</h2><div class="scroll"><table><thead><tr><th>Time (UTC)</th><th>Event</th></tr></thead><tbody id="access"></tbody></table></div></section>
+<section><h2>Anonymous votes</h2><div class="scroll"><table><thead><tr><th>Time (UTC)</th><th>Vote ID</th><th>Nominee</th></tr></thead><tbody id="votes"></tbody></table></div></section>
 <script>
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const statusEl=document.getElementById("status"),resetBtn=document.getElementById("resetBtn");
@@ -16,12 +16,12 @@ function loadData(){
   const totalAccess=d.totalAccess??d.access.length;
   const accessNote=totalAccess>d.access.length?`<small>showing latest ${d.access.length}</small>`:"";
   document.getElementById("counts").innerHTML=d.counts.map(x=>`<div class="tile">${esc(x.name)}<strong>${x.count}</strong><small>votes</small></div>`).join("")+`<div class="tile">Total access events<strong>${totalAccess}</strong>${accessNote}</div>`;
-  document.getElementById("access").innerHTML=d.access.map(x=>`<tr><td>${esc(x.timestamp)}</td><td>${esc(x.event)}</td><td>${esc(x.systemIp||x.ip)}</td><td>${esc(x.networkIp||x.ip)}</td><td>${esc(x.nominee)}</td><td>${esc(x.userAgent)}</td></tr>`).join("");
-  document.getElementById("votes").innerHTML=d.votes.map(x=>`<tr><td>${esc(x.timestamp)}</td><td>${esc(x.nominee)}</td><td>${esc(x.systemIp||x.ip)}</td><td>${esc(x.networkIp||x.ip)}</td></tr>`).join("");
+  document.getElementById("access").innerHTML=d.access.map(x=>`<tr><td>${esc(x.timestamp)}</td><td>${esc(x.event)}</td></tr>`).join("");
+  document.getElementById("votes").innerHTML=d.votes.map(x=>`<tr><td>${esc(x.timestamp)}</td><td>${esc(x.id)}</td><td>${esc(x.nominee)}</td></tr>`).join("");
  }).catch(e=>{statusEl.textContent=e.message;statusEl.className="status err";});
 }
 resetBtn.addEventListener("click",async()=>{
- if(!confirm("Clear all recorded votes and access logs? This cannot be undone."))return;
+ if(!confirm("Clear all recorded votes, access logs, and eligibility tokens? This cannot be undone."))return;
  resetBtn.disabled=true;resetBtn.textContent="Clearing…";statusEl.textContent="";statusEl.className="status";
  try{
   const r=await fetch("/api/admin/reset",{method:"POST"});

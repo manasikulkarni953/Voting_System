@@ -59,6 +59,206 @@
       "timestamp": "2026-12-16T20:42:03.279Z",
       "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
       "nominee": "Prathamesh Kamble"
+    },
+    {
+      "id": "6e796d9e-cd9c-4365-92da-5d0f20d57c2d",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:05:19.984Z"
+    },
+    {
+      "id": "0d4329d1-101b-40ae-8f32-1b26cfe289a5",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:38.933Z"
+    },
+    {
+      "id": "1e15647e-3e4c-452c-ac59-a62f6e8c9db6",
+      "event": "VOTE",
+      "timestamp": "2026-12-16T21:17:46.029Z"
+    },
+    {
+      "id": "550c590f-c9f3-402c-88cc-11b695d11a15",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:50.890Z"
+    },
+    {
+      "id": "e6588067-a744-440a-be28-6b4c8324b439",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:52.724Z"
+    },
+    {
+      "id": "04154e1c-2625-4769-9453-6dab0b6472b5",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:52.997Z"
+    },
+    {
+      "id": "20385d50-bd0b-4db6-bf93-ad73fe3ef29d",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:53.395Z"
+    },
+    {
+      "id": "6bf5492d-66a1-4077-aeca-2911ae5556c8",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:53.606Z"
+    },
+    {
+      "id": "f5fe6ba5-844c-4f2e-90a0-23fdc9796434",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:53.689Z"
+    },
+    {
+      "id": "9fd3edae-48c0-4c3c-81ec-22afa020b9e4",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:53.731Z"
+    },
+    {
+      "id": "8d230107-f4fe-487e-81bf-ddf188e490ff",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:53.916Z"
+    },
+    {
+      "id": "ed5b4b3a-ae3b-45fc-9e0d-9ff66f2dabeb",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:54.093Z"
+    },
+    {
+      "id": "ee5f05fc-f4a2-4dc3-adf5-0ab8077d5da7",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:54.300Z"
+    },
+    {
+      "id": "80e47ff9-90f4-4f77-8117-53f55d281366",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:54.460Z"
+    },
+    {
+      "id": "587edb08-6749-4318-b2c1-e86a54798231",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:54.667Z"
+    },
+    {
+      "id": "7dda60cd-629b-466e-8fa7-582be67081da",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:54.830Z"
+    },
+    {
+      "id": "cf8d92fc-4ecf-459c-ab18-f8b9e434c5e4",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:55.018Z"
+    },
+    {
+      "id": "87ff1f28-620f-4cf6-9e5e-c04fcd171c0e",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:55.189Z"
+    },
+    {
+      "id": "29fd3c0a-8a53-4a1e-b554-5c8adc46147f",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:55.352Z"
+    },
+    {
+      "id": "403ff77e-60df-499c-b988-8a8211aba466",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:55.567Z"
+    },
+    {
+      "id": "dd91aa3b-10ff-4d8a-9810-849e62f82703",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:55.770Z"
+    },
+    {
+      "id": "652d7e04-ed63-4399-9329-582b2b8c360a",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:58.336Z"
+    },
+    {
+      "id": "0cc4aa84-02ac-4e1b-91f4-15a22f716724",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:58.403Z"
+    },
+    {
+      "id": "2bb35585-ffd2-4c5f-ab31-b0f0098628fc",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:58.451Z"
+    },
+    {
+      "id": "8301b1ef-f322-457d-ad8a-4de28619fb8b",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:58.632Z"
+    },
+    {
+      "id": "7d50c99f-b5db-497f-8ed4-ba35e1e17915",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:58.666Z"
+    },
+    {
+      "id": "c2f20d62-f78f-458e-9d30-5930ec12cffe",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:58.751Z"
+    },
+    {
+      "id": "6a47f9c1-b39d-4e09-b1b1-a1941a03e707",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:58.810Z"
+    },
+    {
+      "id": "c19e7ef5-9ef6-409c-8479-8124554df539",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:59.060Z"
+    },
+    {
+      "id": "e3adab95-5450-4ce7-9765-50844e0658a8",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:17:59.238Z"
+    },
+    {
+      "id": "263e634f-65d8-49e2-8488-3c584b835d57",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:18:13.767Z"
+    },
+    {
+      "id": "93d64b55-7048-4de4-a828-68ee750fdd7c",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:18:24.228Z"
+    },
+    {
+      "id": "615be6b0-1bd0-43e1-ab07-db01715d6d43",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:18:24.758Z"
+    },
+    {
+      "id": "a29beb42-c7d9-4c35-882c-ded4638b578e",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:18:24.915Z"
+    },
+    {
+      "id": "af718d7d-7b56-4d99-9610-c58e54295e85",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:18:25.006Z"
+    },
+    {
+      "id": "eef4a6f4-ff83-4b70-858a-84463a80a527",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:18:25.259Z"
+    },
+    {
+      "id": "ced8a8bc-141c-43a1-b03b-df185b512b32",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:18:25.439Z"
+    },
+    {
+      "id": "e311da15-b9f3-4cc5-84ef-59325f6c6305",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:18:25.613Z"
+    },
+    {
+      "id": "7e4317e3-81cb-44c9-a656-495a4633eb5b",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:18:25.832Z"
+    },
+    {
+      "id": "f15315c1-1223-409b-950f-3efd7d1f4e1b",
+      "event": "OPEN",
+      "timestamp": "2026-12-16T21:18:26.352Z"
     }
   ],
   "votes": [
@@ -77,6 +277,12 @@
       "networkIp": "127.0.0.1",
       "timestamp": "2026-12-16T20:42:03.279Z",
       "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+    },
+    {
+      "id": "bd865eb7-768e-4746-9d86-f07a6ebfc5ac",
+      "nomineeId": "prathamesh-kamble",
+      "nominee": "Prathamesh Kamble",
+      "timestamp": "2026-12-16T21:17:46.029Z"
     }
   ]
 }

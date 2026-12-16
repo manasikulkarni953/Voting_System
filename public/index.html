@@ -25,67 +25,49 @@ button:disabled{background:#151515;color:#999;cursor:not-allowed}.fine{text-alig
       <label class="option" for="ms"><span class="avatar">MS</span><span><span class="person">Maroof Shaikh</span><div class="nominee-label">Nominee 2</div></span><input id="ms" type="radio" name="nominee" value="maroof-shaikh" required></label>
       <button id="submit" type="submit" disabled>Submit Vote</button>
       <div class="fine">One vote per employee. Your vote is confidential.</div>
-      <div class="notice">Privacy notice: To protect the integrity of this company vote, Taraj Global records the IP address, access time and browser user-agent when this page is opened and when a vote is submitted. The IP address is used for audit and duplicate-pattern review. Access is restricted to authorised administrators.</div>
+      <div class="notice">Privacy notice: Votes are recorded anonymously without linking your browser session or identity to your selected manager.</div>
       <div id="message" class="message" role="status" aria-live="polite"></div>
     </form>
   </section>
 </main>
 <script>
-function isPrivateIpv4(ip){
-  if(!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip))return false;
-  const p=ip.split(".").map(Number);
-  if(p.some(n=>Number.isNaN(n)||n<0||n>255))return false;
-  return p[0]===10||(p[0]===172&&p[1]>=16&&p[1]<=31)||(p[0]===192&&p[1]===168)||(p[0]===169&&p[1]===254);
-}
-function detectSystemIp(){
-  return new Promise(resolve=>{
-    const RTCPC=window.RTCPeerConnection||window.webkitRTCPeerConnection||window.mozRTCPeerConnection;
-    if(!RTCPC)return resolve("");
-    let done=false,pc;
-    const finish=ip=>{if(done)return;done=true;try{pc&&pc.close();}catch{}resolve(ip||"");};
-    const timer=setTimeout(()=>finish(""),800);
-    try{
-      pc=new RTCPC({iceServers:[]});
-      pc.createDataChannel("");
-      pc.onicecandidate=e=>{
-        if(!e||!e.candidate||!e.candidate.candidate){clearTimeout(timer);return finish("");}
-        const matches=e.candidate.candidate.match(/(?:\d{1,3}\.){3}\d{1,3}/g)||[];
-        const found=matches.find(isPrivateIpv4);
-        if(found){clearTimeout(timer);finish(found);}
-      };
-      pc.createOffer().then(o=>pc.setLocalDescription(o)).catch(()=>{clearTimeout(timer);finish("");});
-    }catch{clearTimeout(timer);finish("");}
-  });
-}
-const systemIpPromise=detectSystemIp();
-systemIpPromise.then(systemIp=>{
-  fetch("/api/open",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({systemIp})}).catch(()=>{});
-});
+const TOKEN_KEY="tg_voter_token";
+function readStoredToken(){try{return localStorage.getItem(TOKEN_KEY)||"";}catch{return "";}}
+function saveStoredToken(t){try{if(t)localStorage.setItem(TOKEN_KEY,t);}catch{}}
 const form=document.getElementById("voteForm"),button=document.getElementById("submit"),message=document.getElementById("message");
-let isSubmitting=false;
+let isSubmitting=false,hasVoted=false;
 function syncFormState(){
   document.querySelectorAll(".option").forEach(x=>{
     const radio=x.querySelector("input[type=radio]");
     x.classList.toggle("selected",Boolean(radio&&radio.checked));
   });
   if(isSubmitting)return;
+  if(hasVoted){button.disabled=true;button.textContent="Vote Submitted";return;}
   const ready=Boolean(form.nominee.value);
   button.disabled=!ready;
-  if(ready||button.textContent!=="Vote Submitted")button.textContent="Submit Vote";
+  button.textContent="Submit Vote";
 }
+fetch("/api/open",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({voterToken:readStoredToken()})})
+  .then(r=>r.ok?r.json():{})
+  .then(d=>{
+    if(d.voterToken)saveStoredToken(d.voterToken);
+    if(d.alreadyVoted){hasVoted=true;message.textContent="A vote has already been recorded from this browser.";message.className="message success";syncFormState();}
+  }).catch(()=>{});
 form.addEventListener("change",syncFormState);
 window.addEventListener("pageshow",syncFormState);
 syncFormState();
 form.addEventListener("submit",async e=>{
   e.preventDefault();isSubmitting=true;button.disabled=true;button.textContent="Submitting…";message.textContent="";message.className="message";
   try{
-    const systemIp=await systemIpPromise;
-    const response=await fetch("/api/vote",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nomineeId:form.nominee.value,systemIp})});
+    const response=await fetch("/api/vote",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nomineeId:form.nominee.value,voterToken:readStoredToken()})});
     const raw=await response.text();
     let data={};
     try{data=raw?JSON.parse(raw):{};}catch{}
-    if(!response.ok)throw new Error(data.error||"Unable to record vote.");
-    message.textContent=data.message;message.classList.add("success");form.reset();button.textContent="Vote Submitted";isSubmitting=false;syncFormState();
-  }catch(err){message.textContent=err.message;message.classList.add("error");isSubmitting=false;button.textContent="Submit Vote";syncFormState();}
+    if(!response.ok){
+      if(response.status===409){hasVoted=true;form.reset();}
+      throw new Error(data.error||"Unable to record vote.");
+    }
+    hasVoted=true;message.textContent=data.message;message.classList.add("success");form.reset();isSubmitting=false;syncFormState();
+  }catch(err){message.textContent=err.message;message.classList.add("error");isSubmitting=false;syncFormState();}
 });
 </script></body></html>
