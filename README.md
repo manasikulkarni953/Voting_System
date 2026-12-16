@@ -33,11 +33,13 @@ Open `http://localhost:3000`. Admin: `http://localhost:3000/admin` (browser prom
 1. Upload the project to a Node.js hosting environment.
 2. Run `npm install` and configure the environment variables from `.env.example` in the hosting control panel.
 3. Set a long, unique `ADMIN_PASSWORD`.
-4. Set `TRUST_PROXY=1` only if the hosting provider confirms the app is behind one trusted reverse proxy. If the provider uses a different proxy chain, configure the trust setting for that exact topology before relying on client IP values.
-5. Use HTTPS. Keep the `data/` directory persistent and writable by the Node process. Back it up.
+4. Set `TRUST_PROXY=1` only if the hosting provider confirms the app is behind one trusted reverse proxy (e.g., Vercel). If the provider uses a different proxy chain, configure the trust setting for that exact topology before relying on client IP values.
+5. **Storage:**
+   - **Serverless (Vercel / AWS Lambda):** Connect an Upstash Redis / Vercel KV store and set `KV_REST_API_URL` & `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN`) in your deployment environment variables. If omitted on a read-only filesystem, the app falls back to ephemeral `/tmp` storage so requests do not crash with `EROFS`, though data will reset between cold starts.
+   - **Single-instance Node host (VPS / Render / Railway):** Use HTTPS and keep the `data/` directory (or `DATA_DIR`) persistent and writable by the Node process. Back it up.
 6. Restrict `/admin` to authorised administrators. Do not publish the `data/` folder as static web content.
 
-The app writes the Excel workbook to `data/voting-audit.xlsx` on the server. It does not write to a visitor's computer. Download the workbook from the authenticated admin page.
+In local file-storage mode, the app writes the Excel workbook to `data/voting-audit.xlsx` on the server; in Redis/serverless mode, `/admin/export` generates and streams the workbook directly in memory. Download the workbook from the authenticated admin page.
 
 ## Important IP-address limitations
 

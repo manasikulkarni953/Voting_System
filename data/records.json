@@ -39,6 +39,26 @@
       "timestamp": "2026-12-16T17:54:10.745Z",
       "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
       "nominee": ""
+    },
+    {
+      "id": "ff9334e5-f986-4b6b-80e6-59701cc102f1",
+      "event": "OPEN",
+      "ip": "192.168.10.175",
+      "systemIp": "192.168.10.175",
+      "networkIp": "127.0.0.1",
+      "timestamp": "2026-12-16T20:42:00.895Z",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+      "nominee": ""
+    },
+    {
+      "id": "aea7c122-fcf9-4334-969e-ed24b282494e",
+      "event": "VOTE",
+      "ip": "192.168.10.175",
+      "systemIp": "192.168.10.175",
+      "networkIp": "127.0.0.1",
+      "timestamp": "2026-12-16T20:42:03.279Z",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+      "nominee": "Prathamesh Kamble"
     }
   ],
   "votes": [
@@ -47,6 +67,15 @@
       "nominee": "Maroof Shaikh",
       "ip": "127.0.0.1",
       "timestamp": "2026-12-16T17:54:08.684Z",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+    },
+    {
+      "id": "40910866-2ab9-48ce-aaca-1539742d8f95",
+      "nominee": "Prathamesh Kamble",
+      "ip": "192.168.10.175",
+      "systemIp": "192.168.10.175",
+      "networkIp": "127.0.0.1",
+      "timestamp": "2026-12-16T20:42:03.279Z",
       "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
     }
   ]
