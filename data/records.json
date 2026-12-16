@@ -1,0 +1,53 @@
+{
+  "access": [
+    {
+      "id": "911d5827-570f-47fb-8625-952e6836d77a",
+      "event": "OPEN",
+      "ip": "127.0.0.1",
+      "timestamp": "2026-12-16T17:54:07.023Z",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+      "nominee": ""
+    },
+    {
+      "id": "a4101295-c68d-4b2d-83f7-1c8a2cdc606d",
+      "event": "VOTE",
+      "ip": "127.0.0.1",
+      "timestamp": "2026-12-16T17:54:08.684Z",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+      "nominee": "Maroof Shaikh"
+    },
+    {
+      "id": "7dc73c8f-1eb3-4d1c-8fb7-03883bb957ad",
+      "event": "OPEN",
+      "ip": "127.0.0.1",
+      "timestamp": "2026-12-16T17:54:10.314Z",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+      "nominee": ""
+    },
+    {
+      "id": "f4668b0f-1976-464e-926e-b67ed6a181f4",
+      "event": "OPEN",
+      "ip": "127.0.0.1",
+      "timestamp": "2026-12-16T17:54:10.562Z",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+      "nominee": ""
+    },
+    {
+      "id": "6f975419-e6fa-499c-b312-c5d972cebbd8",
+      "event": "OPEN",
+      "ip": "127.0.0.1",
+      "timestamp": "2026-12-16T17:54:10.745Z",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+      "nominee": ""
+    }
+  ],
+  "votes": [
+    {
+      "id": "49a2ffa2-df27-4d41-b88c-318c5b24ce9c",
+      "nominee": "Maroof Shaikh",
+      "ip": "127.0.0.1",
+      "timestamp": "2026-12-16T17:54:08.684Z",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>People's Choice Manager Award | Taraj Global</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#050505;color:#f5f5f5;font:14px Arial,sans-serif;display:flex;justify-content:center;padding:24px 14px}
+.card{width:min(690px,100%);border:1px solid #292929;border-radius:17px;overflow:hidden;background:#050505;align-self:flex-start}
+.header{background:#5145dc;padding:14px 12px 12px}.header h1{font-size:18px;margin:0 0 7px;font-weight:700}.sub{font-size:10px;letter-spacing:.25px}
+.content{padding:26px 10px 12px}.content h2{font-size:15px;margin:0 0 14px}.hint{color:#d2d2d2;font-size:13px;line-height:1.5;margin:0 0 10px}
+.option{border:1px solid #303030;border-radius:12px;padding:12px 11px;display:flex;align-items:center;gap:12px;margin:10px 0;cursor:pointer;min-height:65px}
+.option.selected{border-color:#756cff;background:#11101b}.avatar{width:40px;height:40px;border-radius:50%;background:#eeeaff;color:#6557d8;display:grid;place-items:center;flex:none;font-weight:600}
+.person{font-weight:700;font-size:14px}.nominee-label{font-size:11px;color:#ccc;margin-top:7px}.option input{margin-left:auto;width:19px;height:19px;accent-color:#6659e8}
+button{margin-top:18px;width:100%;height:34px;border:0;border-radius:20px;background:#5145dc;color:white;font-weight:700;cursor:pointer}
+button:disabled{background:#151515;color:#999;cursor:not-allowed}.fine{text-align:center;color:#ccc;font-size:11px;margin:12px 0 0}.notice{font-size:10px;color:#aaa;line-height:1.45;margin:12px 2px 0}.message{font-size:12px;margin-top:12px;line-height:1.4}.success{color:#8ce0a0}.error{color:#ff8c8c}
+</style></head>
+<body>
+<main class="card">
+  <header class="header"><h1>People's Choice Manager Award</h1><div class="sub">TARAJ GLOBAL · ANNUAL R&amp;R</div></header>
+  <section class="content">
+    <h2>Cast your vote</h2>
+    <p class="hint">Select one manager who you believe deserves this recognition. Only one selection is permitted.</p>
+    <form id="voteForm">
+      <label class="option" for="pk"><span class="avatar">PK</span><span><span class="person">Prathamesh Kamble</span><div class="nominee-label">Nominee 1</div></span><input id="pk" type="radio" name="nominee" value="prathamesh-kamble" required></label>
+      <label class="option" for="ms"><span class="avatar">MS</span><span><span class="person">Maroof Shaikh</span><div class="nominee-label">Nominee 2</div></span><input id="ms" type="radio" name="nominee" value="maroof-shaikh" required></label>
+      <button id="submit" type="submit" disabled>Submit Vote</button>
+      <div class="fine">One vote per employee. Your vote is confidential.</div>
+      <div class="notice">Privacy notice: To protect the integrity of this company vote, Taraj Global records the IP address, access time and browser user-agent when this page is opened and when a vote is submitted. The IP address is used for audit and duplicate-pattern review. Access is restricted to authorised administrators.</div>
+      <div id="message" class="message" role="status" aria-live="polite"></div>
+    </form>
+  </section>
+</main>
+<script>
+fetch("/api/open",{method:"POST"}).catch(()=>{});
+const form=document.getElementById("voteForm"),button=document.getElementById("submit"),message=document.getElementById("message");
+let isSubmitting=false;
+function syncFormState(){
+  document.querySelectorAll(".option").forEach(x=>{
+    const radio=x.querySelector("input[type=radio]");
+    x.classList.toggle("selected",Boolean(radio&&radio.checked));
+  });
+  if(isSubmitting)return;
+  const ready=Boolean(form.nominee.value);
+  button.disabled=!ready;
+  if(ready||button.textContent!=="Vote Submitted")button.textContent="Submit Vote";
+}
+form.addEventListener("change",syncFormState);
+window.addEventListener("pageshow",syncFormState);
+syncFormState();
+form.addEventListener("submit",async e=>{
+  e.preventDefault();isSubmitting=true;button.disabled=true;button.textContent="Submitting…";message.textContent="";message.className="message";
+  try{
+    const response=await fetch("/api/vote",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nomineeId:form.nominee.value})});
+    const raw=await response.text();
+    let data={};
+    try{data=raw?JSON.parse(raw):{};}catch{}
+    if(!response.ok)throw new Error(data.error||"Unable to record vote.");
+    message.textContent=data.message;message.classList.add("success");form.reset();button.textContent="Vote Submitted";isSubmitting=false;syncFormState();
+  }catch(err){message.textContent=err.message;message.classList.add("error");isSubmitting=false;button.textContent="Submit Vote";syncFormState();}
+});
+</script></body></html>

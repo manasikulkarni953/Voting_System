@@ -1,0 +1,16 @@
+{
+  "name": "taraj-global-peoples-choice-voting",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Private employee voting portal with IP access audit and Excel export",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "dev": "node --watch server.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "exceljs": "^4.4.0",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0"
+  }
+}
