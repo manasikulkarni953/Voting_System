@@ -1,7 +1,6 @@
 require("dotenv").config();
 const express = require("express");
 const helmet = require("helmet");
-const rateLimit = require("express-rate-limit");
 const ExcelJS = require("exceljs");
 const fs = require("fs");
 const os = require("os");
@@ -184,26 +183,9 @@ async function exportWorkbook(data) {
   });
 }
 
-const openLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  limit: 60,
-  keyGenerator: req => resolveIps(req).systemIp,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: "Too many requests. Please try again shortly." }
-});
-const voteLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  limit: 10,
-  keyGenerator: req => resolveIps(req).systemIp,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: "Too many vote attempts from this system. Please try again later." }
-});
-
 app.get("/api/nominees", (_req, res) => res.json(NOMINEES));
 
-app.post("/api/open", openLimiter, asyncHandler(async (req, res) => {
+app.post("/api/open", asyncHandler(async (req, res) => {
   const { systemIp, networkIp } = resolveIps(req);
   const entry = {
     id: crypto.randomUUID(), event: "OPEN", ip: systemIp, systemIp, networkIp,
@@ -222,7 +204,7 @@ app.post("/api/open", openLimiter, asyncHandler(async (req, res) => {
   res.json({ ok: true });
 }));
 
-app.post("/api/vote", voteLimiter, asyncHandler(async (req, res) => {
+app.post("/api/vote", asyncHandler(async (req, res) => {
   const nominee = NOMINEES.find(n => n.id === req.body?.nomineeId);
   if (!nominee) return res.status(400).json({ error: "Select one of the listed nominees." });
 
@@ -235,10 +217,7 @@ app.post("/api/vote", voteLimiter, asyncHandler(async (req, res) => {
     nominee: nominee.name
   };
 
-  const { duplicate, store: snapshot } = await store.recordVote({ systemIp, vote, accessEntry });
-  if (duplicate) {
-    return res.status(409).json({ error: "A vote has already been recorded from this system IP address." });
-  }
+  const { store: snapshot } = await store.recordVote({ vote, accessEntry });
   if (store.mode === "file") {
     try {
       await exportWorkbook(snapshot);

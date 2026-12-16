@@ -87,21 +87,12 @@ function createRedisStore(config) {
       await command(["RPUSH", accessKey, JSON.stringify(entry)]);
       return null;
     },
-    async recordVote({ systemIp, vote, accessEntry }) {
-      const added = await command(["SADD", votedIpsKey, systemIp]);
-      if (Number(added) === 0) {
-        return { duplicate: true, store: null };
-      }
-      try {
-        await pipeline([
-          ["RPUSH", votesKey, JSON.stringify(vote)],
-          ["RPUSH", accessKey, JSON.stringify(accessEntry)]
-        ]);
-      } catch (err) {
-        await command(["SREM", votedIpsKey, systemIp]).catch(() => {});
-        throw err;
-      }
-      return { duplicate: false, store: null };
+    async recordVote({ vote, accessEntry }) {
+      await pipeline([
+        ["RPUSH", votesKey, JSON.stringify(vote)],
+        ["RPUSH", accessKey, JSON.stringify(accessEntry)]
+      ]);
+      return { store: null };
     },
     async reset() {
       await command(["DEL", accessKey, votesKey, votedIpsKey]);
@@ -196,16 +187,13 @@ function createFileStore(rootDir) {
         return store;
       });
     },
-    async recordVote({ systemIp, vote, accessEntry }) {
+    async recordVote({ vote, accessEntry }) {
       return withLock(async () => {
         const store = readSync();
-        if (store.votes.some(v => (v.systemIp || v.ip) === systemIp)) {
-          return { duplicate: true, store };
-        }
         store.votes.push(vote);
         store.access.push(accessEntry);
         writeSync(store);
-        return { duplicate: false, store };
+        return { store };
       });
     },
     async reset() {

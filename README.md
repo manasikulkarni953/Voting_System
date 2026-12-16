@@ -5,11 +5,10 @@ A small Node.js voting application matching the supplied dark/purple voting-page
 ## Included
 
 - Two nominees: Prathamesh Kamble and Maroof Shaikh.
-- One vote per observed IP address.
-- Records page-open events and successful votes with server-observed IP address, UTC timestamp and browser user-agent.
+- Records page-open events and successful votes with server-observed IP address, UTC timestamp and browser user-agent (for audit logging only; voting is not blocked by IP address).
 - Admin-only audit page at `/admin`.
-- Excel workbook automatically refreshed at `data/voting-audit.xlsx` after each logged open or vote. It contains `Summary`, `Access Log` and `Votes` sheets.
-- Basic rate limiting and server-side validation.
+- Excel workbook automatically refreshed at `data/voting-audit.xlsx` after each logged open or vote (or streamed on demand in Redis mode). It contains `Summary`, `Access Log` and `Votes` sheets.
+- Server-side input validation.
 
 ## Run locally
 
@@ -41,13 +40,12 @@ Open `http://localhost:3000`. Admin: `http://localhost:3000/admin` (browser prom
 
 In local file-storage mode, the app writes the Excel workbook to `data/voting-audit.xlsx` on the server; in Redis/serverless mode, `/admin/export` generates and streams the workbook directly in memory. Download the workbook from the authenticated admin page.
 
-## Important IP-address limitations
+## IP-address audit notes
 
 - The recorded address is the address the server observes. VPNs, corporate gateways, mobile carrier NAT and shared Wi-Fi can cause multiple people to appear under one IP.
-- The application enforces one vote per observed IP address (`409` on duplicate votes from the same IP). Review shared-network limitations carefully before deploying in an office behind a single NAT/gateway.
+- IP addresses are logged for audit and duplicate-pattern review only; the app does not block or rate-limit votes by IP address.
 - Correct proxy configuration is essential. Incorrect `trust proxy` settings can cause spoofed or misleading IP values.
 - The app records IP addresses and browser user-agent data, which may be personal data. The voter page displays a notice. Provide an appropriate internal privacy notice, restrict access, define a retention period, and delete records when no longer needed in accordance with your organisation's applicable policies and law.
-- This starter uses JSON as its operational data store and regenerates Excel after each event. For high traffic, multiple application instances, or strict audit requirements, use a transactional database and a controlled export job.
 
 ## Data files
 
